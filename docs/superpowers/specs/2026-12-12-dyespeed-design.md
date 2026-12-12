@@ -3,6 +3,7 @@
 > 版本：2026-12-12 v1（初稿）→ 2026-12-12 v1.1（作者裁定不做 0% 立即完成，下限定为 1%；mod 收缩为单个钩子）→ v1.2（时间流速由推断改为代码核实；记录「不做分钟级」）
 > 取证基线：gamekb `2026-12-05_27111138`（GameAssembly.dll buildid 27111138）。RVA 均来自该基线的 il2cpp dump + capstone 反汇编；表数据来自同一快照的 `tables/`；mod 编译面对的程序集（本机 `BepInEx\interop\HotUpdate.dll`）用 Mono.Cecil 核对过类型可见性和方法签名。
 > 状态：**设计已批准**（作者 2026-12-12：「行吧，就这样吧，出实施计划」）。此前经过两轮裁定：不做 0% 立即完成、下限 1%；不做分钟级。
+> 实机：2026-12-12 作者按 §7 测试通过。日志能佐证第 1、3、4、5、8 条，其余以作者报告为准，记录见 `SurvivalLog.DyeSpeed\VERIFY.md`。
 > 复核：v1 由一个独立子代理以「要排实施计划的工程师」视角复核过一轮，事实抽查出的 4 处错误已更正。v1.1 只在 v1 上做减法，没有新增机制，没有再复核。v1.2 只更新了时间流速的取证和一处问答记录。
 > 关联决策：ADR-0001 时长倍率只挂在 `GetHoursPerBucket` 一个出口（`docs/adr/0001-scale-hours-at-single-source.md`）；ADR-0002 不做 0% 立即完成，下限定为 1%（`docs/adr/0002-no-instant-finish-floor-at-one-percent.md`）。
 > 标注口径：**【作者要求】** = 作者原话或直接指示；**【实现裁定】** = 助手定的，作者可以改。
@@ -55,7 +56,7 @@
 | **在染批次会进存档**：`SaveGame` 存状态、起始小时、每桶小时、成品、桶数、已取数等；`LoadGame` 原样恢复，每桶小时再次钳到 ≥1 | 0x30E67E0、0x30E6560 反汇编 |
 | **时间流速**：进档时 `Toolset.TimeScale = 章节 TimeScale`（主章节 240，灾前章节 5，序章家 120）。游戏时钟内部按真实秒累计（每帧加上 `Time.deltaTime`），一天的现实时长 = 86400 ÷ `TimeScale` 秒。速度档改的是 Unity 的 `Time.timeScale`（主章节 ×1 / ×2 / ×4，灾前 ×1 / ×2 / ×32）。所以 1 游戏小时 = 3600 ÷（`TimeScale` × 速度档）真实秒：主章节原速 15 秒，×2 档 7.5 秒，×4 档约 3.75 秒；灾前原速 12 分钟，×32 档约 22.5 秒。**游戏小时不等于现实小时** | `BattleMain.<StartGuide>` 0x3000354（写 `Toolset.TimeScale`）；`CountUpTimer.Initialize` 0x27608F9（`MaxTime` = 一天秒数 ÷ `TimeScale`）；`CountUpTimer.Update` 0x27613E8（累加 `deltaTime`）；`GameTimeManager.ChangeGameSpeed` 0x276A6C0 → `TimeManager.SetBattleTimeScale` 0x620FE0（`Time.timeScale` = 速度档）；`tables/Config_Chapter.json` |
 | （旁证）`RobotSpeed` DESIGN 记录过实测：TimeScale=120 时 300 游戏秒 = 2.5 真实秒，与上行的换算一致。染料桶计时本身没有实测，§7 实机第 2 条顺带核对 | `RobotSpeed/SurvivalLog.RobotSpeed/DESIGN.md` |
-| 全局设置表是否覆盖了 72：未知。快照里 `Config_GlobalSetting` 只记了行数（1152 行），没有行数据（非 int 键表只存行数） | `tables/Config_GlobalSetting.json` |
+| **官方每桶时长实测是 72，全局设置表没有覆盖**（2026-12-12 实机日志）。快照里 `Config_GlobalSetting` 只记了行数（1152 行），没有行数据（非 int 键表只存行数），所以这一点靠实机确认 | 实机日志 `每桶时长：官方 72 时 × 50% = 36 时`；`tables/Config_GlobalSetting.json` |
 | **mod 侧签名**：`DyeConfig` 是公开类型，`GetHoursPerBucket()` 是公开静态方法，没有参数，返回 int | Mono.Cecil 读 `BepInEx\interop\HotUpdate.dll` |
 
 ## 4. 方案取舍
@@ -198,6 +199,8 @@ DyeSpeed/                         本仓
 - 单个 .cs 不超过 500 行。
 
 ## 7. 验证
+
+**结果（2026-12-12）**：作者实机通过。官方每桶时长实测为 72；时间流速（真实耗时）没有记录到数值，§3 的换算仍以代码依据为准。
 
 **构建与静态核对**
 

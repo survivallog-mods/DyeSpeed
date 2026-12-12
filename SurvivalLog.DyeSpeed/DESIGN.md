@@ -13,6 +13,7 @@
 | 事实 | 出处 |
 |---|---|
 | 每桶时长只有一个出口：`DyeConfig.GetHoursPerBucket()` 读全局设置 `Dye_HoursPerBucket`，表值 >0 就用表值，否则返回写死的 72。没有天赋、buff 参与 | 0x30E6C50 反汇编 |
+| 官方每桶时长实测是 72，全局设置表没有覆盖 | 2026-12-12 实机日志 `每桶时长：官方 72 时 × 50% = 36 时` |
 | `GetHoursPerBucket` 的调用方只有两处：开染 `Furniture.OnDyeStart`、空闲预览 `Furniture.BuildDyePanelData` | 调用与尾跳扫描：0x316E90E、0x315926F |
 | 开染时把值快照进组件：`OnDyeStart` → `DyeComponent.Begin`，之后的计时都读快照 | 0x316E760、0x30E63C0 反汇编 |
 | 完成按整点小时、整数除法判定；每桶小时 ≤0 时返回「没完成」；`Begin` 把 ≤0 钳成 1 | 0x30E64D0、0x30E6520、0x30E63D0 |
