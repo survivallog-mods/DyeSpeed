@@ -2,3 +2,4 @@ bin/
 obj/
 release/
 build.log
+coscli_output/
